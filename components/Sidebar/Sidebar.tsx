@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -34,6 +35,7 @@ export default function Sidebar() {
           </svg>
         </div>
       </div>
+
       <div className={styles["sidebar__block"]}>
         <div className={styles["sidebar__list"]}>
           {playlists.map(({ id, src }) => (

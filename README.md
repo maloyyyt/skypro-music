@@ -1,40 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+# Skypro.Music
 
-## Getting Started
+## Запуск
 
-First, run the development server:
+Установить зависимости:
+
+```bash
+npm install
+```
+
+Запустить проект:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Открыть [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+## Тестирование
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+Запустить тесты:
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+```bash
+npm test
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Запустить тесты с покрытием:
 
-## Learn More
+```bash
+npm run test:coverage
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Проверки
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
+```bash
+npm run lint
+npm run type-check
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Структура проекта
 
-## Deploy on Vercel
+```text
+app/              страницы приложения и маршрутизация
+components/       компоненты интерфейса
+data/             типы и данные треков
+services/         работа с API и авторизацией
+store/            Redux store и slices
+utils/            вспомогательные функции
+public/img/       изображения и иконки
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Основные возможности
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+- Регистрация, авторизация и выход из аккаунта
+- Загрузка треков и подборок с API
+- Воспроизведение музыки
+- Управление плеером: воспроизведение, пауза, переключение треков, громкость и перемотка
+- Добавление и удаление треков из избранного
+- Поиск треков по названию
+- Фильтрация по исполнителям и жанрам
+- Сортировка треков
+- Skeleton-загрузка списка треков
+- Всплывающие сообщения об ошибках
+
+## Компоненты
+
+- `NavMenu` — боковое меню навигации
+- `Sidebar` — подборки и информация о пользователе
+- `CenterBlock` — центральный блок с поиском, фильтрами и списком треков
+- `Search` — поиск треков
+- `Filter` — фильтрация и сортировка треков
+- `TrackList` — отображение списка треков
+- `LikeButton` — добавление и удаление треков из избранного
+- `Bar` — музыкальный плеер
+- `TrackSkeleton` — скелетон списка треков во время загрузки
+- `ErrorToast` — всплывающие сообщения об ошибках
+
+## Тестирование компонентов
+
+Тесты находятся рядом с компонентами и утилитами.
+
+Проверяются:
+
+- Фильтрация треков
+- Поиск
+- Работа фильтров
+- Отображение центрального блока
+
+Всего: **54 теста**.

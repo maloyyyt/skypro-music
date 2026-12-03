@@ -1,3 +1,4 @@
+
 import { ApiError, postJson } from "./api";
 
 export type UserType = {
@@ -17,21 +18,30 @@ type SignupResponse = {
   success: boolean;
 };
 
-// событие, которое сообщает приложению, что сессия закончилась
+type RefreshResponse = {
+  access: string;
+};
+
 export const AUTH_EXPIRED_EVENT = "auth:expired";
+
+const SESSION_EXPIRED = "Сессия истекла. Войдите в аккаунт снова.";
+
+let refreshPromise: Promise<string> | null = null;
 
 export const registerUser = (
   email: string,
   password: string,
 ): Promise<SignupResponse> =>
-  // username API требует обязательно, берём его из почты
   postJson<SignupResponse>("/user/signup/", {
     email,
     password,
     username: email,
   });
 
-export const loginUser = (email: string, password: string): Promise<UserType> =>
+export const loginUser = (
+  email: string,
+  password: string,
+): Promise<UserType> =>
   postJson<UserType>("/user/login/", { email, password });
 
 export const getTokens = (
@@ -40,7 +50,12 @@ export const getTokens = (
 ): Promise<TokensType> =>
   postJson<TokensType>("/user/token/", { email, password });
 
-export const saveAuth = (user: UserType, tokens: TokensType): void => {
+export const saveAuth = (
+  user: UserType,
+  tokens: TokensType,
+): void => {
+  if (typeof window === "undefined") return;
+
   localStorage.setItem("access", tokens.access);
   localStorage.setItem("refresh", tokens.refresh);
   localStorage.setItem("username", user.username);
@@ -48,29 +63,39 @@ export const saveAuth = (user: UserType, tokens: TokensType): void => {
 
 export const getUsername = (): string => {
   if (typeof window === "undefined") return "";
+
   return localStorage.getItem("username") ?? "";
 };
 
 export const getAccess = (): string => {
   if (typeof window === "undefined") return "";
+
   return localStorage.getItem("access") ?? "";
 };
 
 export const getRefresh = (): string => {
   if (typeof window === "undefined") return "";
+
   return localStorage.getItem("refresh") ?? "";
 };
 
 export const clearAuth = (): void => {
+  if (typeof window === "undefined") return;
+
   localStorage.removeItem("access");
   localStorage.removeItem("refresh");
   localStorage.removeItem("username");
 };
 
-const SESSION_EXPIRED = "Сессия истекла. Войдите в аккаунт снова.";
+const expireSession = (): void => {
+  clearAuth();
 
-// получаем новый access по refresh-токену
-export const refreshAccess = async (): Promise<string> => {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+  }
+};
+
+const performRefresh = async (): Promise<string> => {
   const refresh = getRefresh();
 
   if (!refresh) {
@@ -78,27 +103,45 @@ export const refreshAccess = async (): Promise<string> => {
   }
 
   try {
-    const data = await postJson<{ access: string }>("/user/token/refresh/", {
-      refresh,
-    });
+    const data = await postJson<RefreshResponse>(
+      "/user/token/refresh/",
+      { refresh },
+    );
+
+    if (!data.access) {
+      throw new ApiError(SESSION_EXPIRED, 401);
+    }
+
     localStorage.setItem("access", data.access);
+
     return data.access;
   } catch (error) {
-    // refresh-токен не подошёл — сессия закончилась, выходим из аккаунта
     if (
       error instanceof ApiError &&
       (error.status === 400 || error.status === 401)
     ) {
-      clearAuth();
-      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+      expireSession();
       throw new ApiError(SESSION_EXPIRED, 401);
     }
+
     throw error;
   }
 };
 
-// Обёртка для запросов с авторизацией:
-// при 401 обновляет токен и повторяет запрос с новым токеном
+export const refreshAccess = (): Promise<string> => {
+  if (typeof window === "undefined") {
+    return Promise.reject(new ApiError(SESSION_EXPIRED, 401));
+  }
+
+  if (!refreshPromise) {
+    refreshPromise = performRefresh().finally(() => {
+      refreshPromise = null;
+    });
+  }
+
+  return refreshPromise;
+};
+
 export async function withReAuth<T>(
   action: (access: string) => Promise<T>,
 ): Promise<T> {
@@ -107,8 +150,10 @@ export async function withReAuth<T>(
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       const newAccess = await refreshAccess();
+
       return action(newAccess);
     }
+
     throw error;
   }
 }

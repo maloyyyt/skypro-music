@@ -1,3 +1,4 @@
+
 import { authHeader, request } from "./api";
 import { withReAuth } from "./auth";
 import { TrackType } from "../data/tracks";
@@ -27,10 +28,10 @@ type SelectionResponse = SelectionApiType | { data: SelectionApiType };
 const formatTime = (totalSeconds: number): string => {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = Math.floor(totalSeconds % 60);
+
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 };
 
-// превращаем ответ API в тип, с которым уже работают Track, Bar и Redux
 const mapTrack = (track: TrackApiType): TrackType => ({
   id: track._id,
   title: track.name,
@@ -42,54 +43,66 @@ const mapTrack = (track: TrackApiType): TrackType => ({
   track_file: track.track_file,
 });
 
-export const getTracks = async (): Promise<TrackType[]> => {
-  const json = await request<TracksResponse>("/catalog/track/all/");
-  const list = Array.isArray(json) ? json : json.data;
-  return list.map(mapTrack);
+const getTrackList = async (
+  path: string,
+  options: RequestInit = {},
+): Promise<TrackType[]> => {
+  const json = (await request(path, options)) as TracksResponse;
+  const tracks = Array.isArray(json) ? json : json.data;
+
+  return tracks.map(mapTrack);
 };
+
+export const getTracks = (): Promise<TrackType[]> =>
+  getTrackList("/catalog/track/all/");
 
 export const getSelection = async (
   id: string,
 ): Promise<{ name: string; tracks: TrackType[] }> => {
-  const json = await request<SelectionResponse>(`/catalog/selection/${id}/`);
+  const json = (await request(
+    `/catalog/selection/${id}/`,
+  )) as SelectionResponse;
+
   const selection = "data" in json ? json.data : json;
-  const first = selection.items[0];
+  const items = selection.items;
 
-  if (first === undefined) {
-    return { name: selection.name, tracks: [] };
-  }
-
-  // если в подборке лежат целые объекты треков
-  if (typeof first === "object") {
+  if (items.length === 0) {
     return {
       name: selection.name,
-      tracks: (selection.items as TrackApiType[]).map(mapTrack),
+      tracks: [],
     };
   }
 
-  // если в подборке лежат только id треков
-  const ids = selection.items as number[];
+  const hasTrackObjects = items.every(
+    (item) => typeof item === "object" && item !== null,
+  );
+
+  if (hasTrackObjects) {
+    return {
+      name: selection.name,
+      tracks: (items as TrackApiType[]).map(mapTrack),
+    };
+  }
+
+  const ids = items as number[];
   const allTracks = await getTracks();
+
   return {
     name: selection.name,
     tracks: allTracks.filter((track) => ids.includes(track.id)),
   };
 };
 
-// ---------- избранное (запросы с авторизацией, через withReAuth) ----------
-
 export const getFavorites = (): Promise<TrackType[]> =>
-  withReAuth(async (access) => {
-    const json = await request<TracksResponse>("/catalog/track/favorite/all/", {
+  withReAuth((access) =>
+    getTrackList("/catalog/track/favorite/all/", {
       headers: authHeader(access),
-    });
-    const list = Array.isArray(json) ? json : json.data;
-    return list.map(mapTrack);
-  });
+    }),
+  );
 
 export const addFavorite = (id: number): Promise<void> =>
   withReAuth(async (access) => {
-    await request<unknown>(`/catalog/track/${id}/favorite/`, {
+    await request(`/catalog/track/${id}/favorite/`, {
       method: "POST",
       headers: authHeader(access),
     });
@@ -97,7 +110,7 @@ export const addFavorite = (id: number): Promise<void> =>
 
 export const removeFavorite = (id: number): Promise<void> =>
   withReAuth(async (access) => {
-    await request<unknown>(`/catalog/track/${id}/favorite/`, {
+    await request(`/catalog/track/${id}/favorite/`, {
       method: "DELETE",
       headers: authHeader(access),
     });

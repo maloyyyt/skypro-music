@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -6,6 +7,7 @@ import styles from "./CenterBlock.module.css";
 import Search from "../Search/Search";
 import Filter from "../Filter/Filter";
 import TrackList from "../TrackList/TrackList";
+import TrackSkeleton from "../TrackSkeleton/TrackSkeleton";
 import { TrackType } from "../../data/tracks";
 import { getSelection, getTracks } from "../../services/tracks";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
@@ -29,22 +31,23 @@ export default function CenterBlock({
   const isAuth = useAppSelector((state) => state.auth.isAuth);
   const isReady = useAppSelector((state) => state.auth.isReady);
   const favoriteTracks = useAppSelector((state) => state.favorites.tracks);
-  const isFavoritesLoaded = useAppSelector((state) => state.favorites.isLoaded);
-  const favoritesError = useAppSelector((state) => state.favorites.loadError);
+  const isFavoritesLoaded = useAppSelector(
+    (state) => state.favorites.isLoaded,
+  );
+  const favoritesError = useAppSelector(
+    (state) => state.favorites.loadError,
+  );
 
   const [tracks, setTracks] = useState<TrackType[]>([]);
   const [heading, setHeading] = useState<string>(title);
   const [isLoading, setIsLoading] = useState<boolean>(!isFavorites);
   const [error, setError] = useState<string>("");
 
-  // состояние поиска и фильтров живёт здесь,
-  // поэтому при переходе на другую страницу оно сбрасывается
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedAuthors, setSelectedAuthors] = useState<string[]>([]);
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [sortOrder, setSortOrder] = useState<SortOrder>("default");
 
-  // обычный режим: главная и подборки грузятся из API
   useEffect(() => {
     if (isFavorites) return;
 
@@ -55,11 +58,13 @@ export default function CenterBlock({
         if (selectionId) {
           const selection = await getSelection(selectionId);
           if (ignore) return;
+
           setTracks(selection.tracks);
           setHeading(selection.name);
         } else {
           const list = await getTracks();
           if (ignore) return;
+
           setTracks(list);
         }
       } catch (err) {
@@ -80,7 +85,6 @@ export default function CenterBlock({
     };
   }, [selectionId, isFavorites]);
 
-  // режим избранного: только для авторизованных, данные синхронизируем с сервером
   useEffect(() => {
     if (!isFavorites || !isReady) return;
 
@@ -95,11 +99,11 @@ export default function CenterBlock({
   const list = isFavorites ? favoriteTracks : tracks;
   const loading = isFavorites ? !isReady || !isFavoritesLoaded : isLoading;
   const errorText = isFavorites ? favoritesError : error;
+
   const emptyText = isFavorites
     ? "В избранном пока нет треков"
     : "Здесь пока нет треков";
 
-  // поиск, фильтры и сортировка применяются вместе
   const visibleTracks = useMemo(
     () =>
       applyFilters(list, {
@@ -124,7 +128,9 @@ export default function CenterBlock({
   return (
     <div className={styles["centerblock"]}>
       <Search value={searchQuery} onChange={setSearchQuery} />
+
       <h2 className={styles["centerblock__h2"]}>{heading}</h2>
+
       <Filter
         tracks={list}
         selectedAuthors={selectedAuthors}
@@ -134,14 +140,21 @@ export default function CenterBlock({
         onToggleGenre={handleToggleGenre}
         onChangeSort={setSortOrder}
       />
-      {loading && <p className={styles["status"]}>Загрузка треков...</p>}
-      {!loading && errorText && <p className={styles["error"]}>{errorText}</p>}
+
+      {loading && <TrackSkeleton />}
+
+      {!loading && errorText && (
+        <p className={styles["error"]}>{errorText}</p>
+      )}
+
       {canShowContent && list.length === 0 && (
         <p className={styles["status"]}>{emptyText}</p>
       )}
+
       {canShowContent && list.length > 0 && visibleTracks.length === 0 && (
         <p className={styles["status"]}>Нет подходящих треков</p>
       )}
+
       {canShowContent && visibleTracks.length > 0 && (
         <TrackList tracks={visibleTracks} />
       )}

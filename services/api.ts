@@ -1,6 +1,7 @@
-export const BASE_URL = "https://webdev-music-003b5b991590.herokuapp.com";
 
-// Ошибка API: хранит HTTP-статус, чтобы можно было поймать 401
+export const BASE_URL =
+  "https://webdev-music-003b5b991590.herokuapp.com";
+
 export class ApiError extends Error {
   status: number;
 
@@ -11,13 +12,13 @@ export class ApiError extends Error {
   }
 }
 
-// Достаём понятный текст ошибки из ответа API
 export const extractErrorMessage = (
   data: unknown,
   fallback: string,
 ): string => {
   if (data && typeof data === "object") {
     const obj = data as Record<string, unknown>;
+
     if (typeof obj.message === "string") return obj.message;
     if (typeof obj.detail === "string") return obj.detail;
 
@@ -26,12 +27,16 @@ export const extractErrorMessage = (
       if (typeof value === "string") return [value];
       return [];
     });
+
     if (parts.length > 0) return parts.join(". ");
   }
+
   return fallback;
 };
 
-export const authHeader = (access: string): Record<string, string> => ({
+export const authHeader = (
+  access: string,
+): Record<string, string> => ({
   Authorization: `Bearer ${access}`,
 });
 
@@ -51,6 +56,7 @@ export async function request<T>(
   }
 
   let data: unknown = null;
+
   try {
     data = await response.json();
   } catch {
@@ -59,7 +65,10 @@ export async function request<T>(
 
   if (!response.ok) {
     throw new ApiError(
-      extractErrorMessage(data, `Ошибка сервера (${response.status})`),
+      extractErrorMessage(
+        data,
+        `Ошибка сервера (${response.status})`,
+      ),
       response.status,
     );
   }
@@ -67,12 +76,14 @@ export async function request<T>(
   return data as T;
 }
 
-export function postJson<T>(path: string, body: unknown): Promise<T> {
+export function postJson<T>(
+  path: string,
+  body: unknown,
+): Promise<T> {
   return request<T>(path, {
     method: "POST",
     body: JSON.stringify(body),
     headers: {
-      // API требует этот заголовок (см. документацию)
       "content-type": "application/json",
     },
   });

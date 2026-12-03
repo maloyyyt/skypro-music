@@ -1,0 +1,88 @@
+
+.skeleton {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(120px, 1.5fr) minmax(100px, 1.5fr) 40px;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+  color: #696969;
+  font-size: 14px;
+}
+
+.duration {
+  text-align: right;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(120px, 1.5fr) minmax(100px, 1.5fr) 40px;
+  align-items: center;
+  gap: 20px;
+  min-height: 56px;
+}
+
+.trackInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cover {
+  flex-shrink: 0;
+}
+
+.trackText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.author,
+.album {
+  min-width: 0;
+}
+
+.time {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .header,
+  .track {
+    grid-template-columns: minmax(140px, 2fr) minmax(100px, 1.5fr) 35px;
+    gap: 12px;
+  }
+
+  .header span:nth-child(3),
+  .album {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .header,
+  .track {
+    grid-template-columns: minmax(120px, 2fr) minmax(80px, 1fr) 30px;
+    gap: 8px;
+  }
+
+  .cover {
+    width: 32px !important;
+    height: 32px !important;
+  }
+}
